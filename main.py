@@ -12,7 +12,9 @@ async def main():
         }
     ]
 
-    await client.chat_completion(messages, False)
+    async for event in client.chat_completion(messages, False):
+        print(event)
+
     print("done")
 
 
