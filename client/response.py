@@ -1,5 +1,5 @@
-from dataclasses import dataclass
 from __future__ import annotations
+from dataclasses import dataclass
 from enum import Enum
 
 
@@ -21,8 +21,8 @@ class TokenUsage:
     def __add__(self,other:TokenUsage):
         return TokenUsage(
             prompt_tokens=self.prompt_tokens+other.prompt_tokens,
-            completion_tokens=self.completion_tokens+other.completion_tokens
-            total_tokens=self.total_tokens+other.total_tokens
+            completion_tokens=self.completion_tokens+other.completion_tokens,
+            total_tokens=self.total_tokens+other.total_tokens,
             cached_tokens=self.cached_tokens+other.cached_tokens
         )
 

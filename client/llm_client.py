@@ -1,47 +1,103 @@
+
 from openai import AsyncOpenAI
-import os 
+import os
 import dotenv
-from typing import Any
+from typing import Any, AsyncGenerator
+from client.response import TextDelta,TokenUsage,StreamEvent,EventType
 
 dotenv.load_dotenv()
 
-class LLMClient:
-    def __init__(self) ->None:
-        self._client = AsyncOpenAI | None
 
+class LLMClient:
+    def __init__(self) -> None:
+        self._client: AsyncOpenAI | None = None
 
     def get_client(self) -> AsyncOpenAI:
         if self._client is None:
             api_key = os.getenv("OPENROUTER_API_KEY")
+
             if not api_key:
-                raise ValueError("MISTRAL_API_KEY is not set in the environment variables.")
+                raise ValueError(
+                    "OPENROUTER_API_KEY is not set in environment variables."
+                )
+
             self._client = AsyncOpenAI(
-                         api_key=api_key,
-                         base_url="https://openrouter.ai/api/v1")
+                api_key=api_key,
+                base_url="https://openrouter.ai/api/v1"
+            )
+
         return self._client
 
-    async def close_client(self):
-        if self._client:
-            await self._client.aclose()
-            self._client = None    
+    async def close_client(self) -> None:
+        if self._client is not None:
+            await self._client.close()
+            self._client = None
 
-    async def chat_completeion(self,messages:list[dict:Any],stream:bool=True):
+    async def chat_completion(
+        self,
+        messages: list[dict[str, Any]],
+        stream: bool = True
+    ) -> AsyncGenerator[StreamEvent,None]:
+
         client = self.get_client()
+
         kwargs = {
-            "model":"z-ai/glm-5.3:free",
-            "messages":messages,
-            "stream":stream
+            "model": "nvidia/nemotron-3.5-super-vl:free",
+            "messages": messages,
+            "stream": stream
         }
+
         if stream:
-            self._stream_response(client,kwargs)
+            await self._stream_response(client, kwargs)
         else:
-            self.non_stream_response(client,kwargs)    
+          event =  await self._non_stream_response(client, kwargs)
+          yield event
 
-    async def _stream_response(self):
-        pass
-    async def non_stream_response(self,clinet:AsyncOpenAI,kwargs:dict[str,Any]):
-       response = await clinet.chat.completions.create(**kwargs)
-       print(response) 
-              
+        return  
+
+    async def _stream_response(
+        self,
+        client: AsyncOpenAI,
+        kwargs: dict[str, Any]
+    ) -> None:
+        stream = await client.chat.completions.create(**kwargs)
+
+        async for chunk in stream:
+            content = chunk.choices[0].delta.content
+
+            if content:
+                print(content, end="", flush=True)
+
+    async def _non_stream_response(
+        self,
+        client: AsyncOpenAI,
+        kwargs: dict[str, Any]
+    ) -> StreamEvent:
+        response = await client.chat.completions.create(**kwargs)
+        choice = response.choices[0]
+        message = choice.message
+        text_delta = None
+        if message.content:
+            text_delta = TextDelta(content=message.content)
+        usage = None
+        if response.usage:
+            usage = TokenUsage(
+                prompt_tokens=response.usage.prompt_tokens,
+                completion_tokens=response.usage.completion_tokens,
+                total_tokens=response.usage.total_tokens,
+                cached_tokens=response.usage.prompt_tokens_details.cached_tokens
+                if response.usage.prompt_tokens_details
+                else 0,
+            )
+
+        return StreamEvent(
+            type=EventType.MESSAGE_COMPLETE,
+            text_delta=text_delta,
+            finish_reason=choice.finish_reason,
+            usage=usage
+        )
+          
 
 
+
+        print(response)
