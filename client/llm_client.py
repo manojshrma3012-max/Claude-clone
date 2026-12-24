@@ -1,6 +1,7 @@
 from openai import AsyncOpenAI
 import os 
 import dotenv
+from typing import Any
 
 dotenv.load_dotenv()
 
@@ -23,3 +24,24 @@ class LLMClient:
         if self._client:
             await self._client.aclose()
             self._client = None    
+
+    async def chat_completeion(self,messages:list[dict:Any],stream:bool=True):
+        client = self.get_client()
+        kwargs = {
+            "model":"z-ai/glm-5.3:free",
+            "messages":messages,
+            "stream":stream
+        }
+        if stream:
+            self._stream_response(client,kwargs)
+        else:
+            self.non_stream_response(client,kwargs)    
+
+    async def _stream_response(self):
+        pass
+    async def non_stream_response(self,clinet:AsyncOpenAI,kwargs:dict[str,Any]):
+       response = await clinet.chat.completions.create(**kwargs)
+       print(response) 
+              
+
+
