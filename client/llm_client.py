@@ -1,5 +1,5 @@
 
-from openai import AsyncOpenAI, RateLimitError
+from openai import APIConnectionError, APIError, AsyncOpenAI, RateLimitError
 import os
 import dotenv
 import asyncio
@@ -66,7 +66,26 @@ class LLMClient:
              yield StreamEvent(
                 type=EventType.ERROR,
                 error=f'Rate Limit Exceeded:{e}'
-             )   
+             ) 
+             return
+       except APIConnectionError as e:
+          if attempt<self._max_retries:
+                       wait_time = 2**attempt
+                       await asyncio.sleep(wait_time)
+          else:
+           yield StreamEvent(
+            type=EventType.ERROR,
+            error=f'Connection Error:{e}'
+         ) 
+           return
+       except APIError as e:
+           yield StreamEvent(
+            type=EventType.ERROR,
+            error=f'API Error:{e}'
+         ) 
+           return   
+                         
+                  
 
              
            
