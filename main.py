@@ -8,11 +8,11 @@ async def main():
     messages = [
         {
             'role': 'user',
-            'content': 'hey how are you'
+            'content': 'hey whats up'
         }
     ]
 
-    async for event in client.chat_completion(messages, False):
+    async for event in client.chat_completion(messages, True):
         print(event)
 
     print("done")

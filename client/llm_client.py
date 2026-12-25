@@ -48,26 +48,52 @@ class LLMClient:
         }
 
         if stream:
-            await self._stream_response(client, kwargs)
+            async for event in self._stream_response(client, kwargs):
+                yield event
         else:
           event =  await self._non_stream_response(client, kwargs)
           yield event
 
         return  
-
-    async def _stream_response(
+ 
+    async def  _stream_response(
         self,
         client: AsyncOpenAI,
         kwargs: dict[str, Any]
-    ) -> None:
+    ) -> AsyncGenerator[StreamEvent,None]:
         stream = await client.chat.completions.create(**kwargs)
 
+        usage:TokenUsage|None=None
+        finish_reason:str|None
+
         async for chunk in stream:
-            content = chunk.choices[0].delta.content
+            if hasattr(chunk,"usage") and chunk.usage:
+              usage = TokenUsage(
+                prompt_tokens=chunk.usage.prompt_tokens,
+                completion_tokens=chunk.usage.completion_tokens,
+                total_tokens=chunk.usage.total_tokens,
+                cached_tokens=chunk.usage.prompt_tokens_details.cached_tokens
+                if chunk.usage.prompt_tokens_details
+                else 0,
+            )
+            if not chunk.choices:
+                continue  
 
-            if content:
-                print(content, end="", flush=True)
+            choice = chunk.choices[0]
+            delta = choice.delta
 
+            if choice.finish_reason:
+                finish_reason = choice.finish_reason 
+            if delta.content :
+                yield StreamEvent(
+                    type=EventType.TEXT_DELTA,
+                    text_delta=TextDelta(delta.content)
+                )   
+        yield StreamEvent(
+            type=EventType.MESSAGE_COMPLETE,
+            usage=usage,
+            finish_reason=finish_reason
+        )
     async def _non_stream_response(
         self,
         client: AsyncOpenAI,
