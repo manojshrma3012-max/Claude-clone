@@ -29,7 +29,6 @@ class LLMClient:
             )
 
         return self._client
-
     async def close_client(self) -> None:
         if self._client is not None:
             await self._client.close()
@@ -39,9 +38,7 @@ class LLMClient:
         self,
         messages: list[dict[str, Any]],
         stream: bool = True
-    ) -> AsyncGenerator[StreamEvent,None]:
-      for attempt in range(self._max_retries+1):  
-       try:
+    ) -> AsyncGenerator[StreamEvent, None]:
         client = self.get_client()
 
         kwargs = {
@@ -50,40 +47,44 @@ class LLMClient:
             "stream": stream
         }
 
-        if stream:
-            async for event in self._stream_response(client, kwargs):
-                yield event
-        else:
-          event =  await self._non_stream_response(client, kwargs)
-          yield event
-        return
+        for attempt in range(self._max_retries + 1):
+            try:
+                if stream:
+                    async for event in self._stream_response(client, kwargs):
+                        yield event
+                else:
+                    event = await self._non_stream_response(client, kwargs)
+                    yield event
+                return
 
-       except RateLimitError as e:
-          if attempt<self._max_retries:
-             wait_time = 2**attempt
-             await asyncio.sleep(wait_time)
-          else:
-             yield StreamEvent(
-                type=EventType.ERROR,
-                error=f'Rate Limit Exceeded:{e}'
-             ) 
-             return
-       except APIConnectionError as e:
-          if attempt<self._max_retries:
-                       wait_time = 2**attempt
-                       await asyncio.sleep(wait_time)
-          else:
-           yield StreamEvent(
-            type=EventType.ERROR,
-            error=f'Connection Error:{e}'
-         ) 
-           return
-       except APIError as e:
-           yield StreamEvent(
-            type=EventType.ERROR,
-            error=f'API Error:{e}'
-         ) 
-           return   
+            except RateLimitError as e:
+                if attempt < self._max_retries:
+                    wait_time = 2 ** attempt
+                    await asyncio.sleep(wait_time)
+                else:
+                    yield StreamEvent(
+                        type=EventType.ERROR,
+                        error=f"Rate Limit Exceeded:{e}"
+                    )
+                    return
+
+            except APIConnectionError as e:
+                if attempt < self._max_retries:
+                    wait_time = 2 ** attempt
+                    await asyncio.sleep(wait_time)
+                else:
+                    yield StreamEvent(
+                        type=EventType.ERROR,
+                        error=f"Connection Error:{e}"
+                    )
+                    return
+
+            except APIError as e:
+                yield StreamEvent(
+                    type=EventType.ERROR,
+                    error=f"API Error:{e}"
+                )
+                return
                          
                   
 
