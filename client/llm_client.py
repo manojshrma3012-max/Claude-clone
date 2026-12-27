@@ -101,7 +101,7 @@ class LLMClient:
         stream = await client.chat.completions.create(**kwargs)
 
         usage:TokenUsage|None=None
-        finish_reason:str|None
+        finish_reason:str|None = None
 
         async for chunk in stream:
             if hasattr(chunk,"usage") and chunk.usage:

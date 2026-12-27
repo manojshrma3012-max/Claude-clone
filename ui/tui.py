@@ -75,5 +75,5 @@ class TUI:
     def __init__(self,console:Console)->None:
         self.console = console or get_console()
 
-    def streaam_assistant_delta(self,content:str)->None:
+    def stream_assistant_delta(self,content:str)->None:
         self.console.print(content,end="",markup=False)

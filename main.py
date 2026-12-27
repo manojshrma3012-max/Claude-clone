@@ -1,16 +1,39 @@
 import asyncio
+import sys
 from typing import Any
 
 import click
+from agent.agent import Agent
+from agent.events import AgentEventType
 from client.llm_client import LLMClient
+from ui.tui import TUI, get_console
+console = get_console()
 
 
 class CLI:
     def __init__(self):
-        pass
+        self.agent: Agent | None = None
+        self.tui = TUI(console)
 
-    def run_single(self):
-        pass
+    async def run_single(self,message):
+        async with Agent() as agent:
+            self.agent = agent
+            return await self._process_message(message)
+
+    async def _process_message(self,message:str)-> str|None :
+        if not self.agent:
+            return None
+        response = None
+        async for event in self.agent.run(message):
+            if event.type==AgentEventType.TEXT_DELTA:
+                content = event.data.get("content","")
+                self.tui.stream_assistant_delta(content)
+            elif event.type == AgentEventType.TEXT_COMPLETE:
+                response = event.data.get("content")
+            elif event.type == AgentEventType.AGENT_ERROR:
+                print(f"\nError: {event.data.get('error', 'Unknown error')}")
+        return response
+
 
 async def run(messages: dict[str, Any]):
     print("Run started")
@@ -36,9 +59,13 @@ def main(
             'content': prompt 
         }
     ]
-    asyncio.run(run(messages))
+    cli = CLI()
+    if prompt:
+       result = asyncio.run(cli.run_single(prompt))
+       if result is None:
+           sys.exit(1)
 
-    print("done")
+   
 
 
 if __name__ == "__main__":
