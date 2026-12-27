@@ -1,5 +1,7 @@
 from rich.console import Console
 from rich.theme import Theme
+from rich.rule import Rule
+from rich.text import Text
 AGENT_THEME = Theme(
     {
         # General
@@ -74,6 +76,12 @@ def get_console()->Console:
 class TUI:
     def __init__(self,console:Console)->None:
         self.console = console or get_console()
+        self._assistant_stream_open = False
+
+    def begin_assistant  (self)->None:
+        self.console.print() 
+        self.console.print(Rule(Text("Assistant",style='assistant')))
+        self._assistant_stream_open=True
 
     def stream_assistant_delta(self,content:str)->None:
         self.console.print(content,end="",markup=False)
