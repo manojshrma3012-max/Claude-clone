@@ -68,4 +68,12 @@ def get_console()->Console:
     global _console
     if _console is None:
         _console = Console(theme=AGENT_THEME,highlight=False)
-    return _console    
+    return _console   
+
+
+class TUI:
+    def __init__(self,console:Console)->None:
+        self.console = console or get_console()
+
+    def streaam_assistant_delta(self,content:str)->None:
+        self.console.print(content,end="",markup=False)
