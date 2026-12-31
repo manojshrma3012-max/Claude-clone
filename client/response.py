@@ -28,7 +28,7 @@ class TokenUsage:
 
 
 
-@dataclass
+
 class EventType(str,Enum):
     TEXT_DELTA="text_delta"
     MESSAGE_COMPLETE = "message_complete"

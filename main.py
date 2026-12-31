@@ -34,8 +34,12 @@ class CLI:
                 self.tui.stream_assistant_delta(content)
             elif event.type == AgentEventType.TEXT_COMPLETE:
                 response = event.data.get("content")
+                if assistant_streaming:
+                    self.tui.end_assistant()
+                    assistant_streaming=False
             elif event.type == AgentEventType.AGENT_ERROR:
-                print(f"\nError: {event.data.get('error', 'Unknown error')}")
+                error = event.data.get("error","Unknown error")
+                console.print(f"\n[error]Error: {error}[/error]")
         return response
 
 
